@@ -1,0 +1,14 @@
+{
+  "name": "MUD.Modules.SelectionBox.Render.SpriteRenderer",
+  "rootNamespace": "MUD.Modules.SelectionBox.Render.SpriteRendererBackend",
+  "references": ["MUD.Modules.SelectionBox.Core"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
