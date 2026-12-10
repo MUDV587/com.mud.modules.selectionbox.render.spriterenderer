@@ -22,25 +22,17 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
             SelectionBoxFeature.Fill | SelectionBoxFeature.Stroke |
             SelectionBoxFeature.Layering | SelectionBoxFeature.NineSlice;
 
+        private static readonly Sprite RingSprite = MakeRingSprite();
+
         private SelectionBoxSnapshot _snapshot;
         private bool _visible;
         private SelectionBoxLayering _layering = SelectionBoxLayering.Default;
-        private Sprite _ringSprite;
-        private Texture2D _ringTex;
         private Sprite _nineSliceSprite;
         private Vector4 _nineSliceBorder;
 
-        public bool IsSupported => fillRenderer != null && outlineRenderer != null;
+        public bool IsSupported => true;
         public bool IsVisible => _visible;
         public bool Supports(SelectionBoxFeature feature) => (Features & feature) == feature;
-
-        private void Awake() { EnsureRenderers(); ApplyVisibility(); }
-
-        private void OnDestroy()
-        {
-            if (_ringSprite != null) Destroy(_ringSprite);
-            if (_ringTex != null) Destroy(_ringTex);
-        }
 
         public void ConfigureWorld(Camera worldCamera, float worldY = 0f) { targetCamera = worldCamera; this.worldY = worldY; }
         public void ConfigureScreenOverlay(Canvas canvas)
@@ -55,12 +47,8 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
         {
             _nineSliceSprite = sprite;
             _nineSliceBorder = border;
-            EnsureRenderers();
-            if (outlineRenderer != null)
-            {
-                outlineRenderer.sprite = sprite != null ? sprite : _ringSprite;
-                outlineRenderer.drawMode = SpriteDrawMode.Sliced;
-            }
+            outlineRenderer.sprite = sprite != null ? sprite : RingSprite;
+            outlineRenderer.drawMode = SpriteDrawMode.Sliced;
         }
 
         public void SetStyle(SelectionBoxStyle style) { _snapshot.Style = style; ApplyVisuals(); }
@@ -71,7 +59,6 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
             _snapshot = snapshot;
             _visible = snapshot.IsVisible;
             _layering = snapshot.Layering;
-            EnsureRenderers();
             ApplyLayering();
             ApplyVisibility();
             if (!_visible) return;
@@ -81,49 +68,18 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
 
         public void Dispose() { if (this != null) Destroy(gameObject); }
 
-        private void EnsureRenderers()
-        {
-            if (fillRenderer == null) fillRenderer = Create("Fill", 0);
-            if (outlineRenderer == null) outlineRenderer = Create("Outline", 1);
-            if (defaultSprite == null) defaultSprite = MakeWhiteSprite();
-            if (_ringSprite == null) _ringSprite = MakeRingSprite();
-
-            if (fillRenderer.sprite == null) { fillRenderer.sprite = defaultSprite; fillRenderer.drawMode = SpriteDrawMode.Sliced; }
-            if (outlineRenderer.sprite == null) { outlineRenderer.sprite = _nineSliceSprite != null ? _nineSliceSprite : _ringSprite; outlineRenderer.drawMode = SpriteDrawMode.Sliced; }
-        }
-
-        private SpriteRenderer Create(string name, int order)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(transform, false);
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.drawMode = SpriteDrawMode.Sliced;
-            sr.sortingOrder = order;
-            sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            sr.receiveShadows = false;
-            return sr;
-        }
-
         private void ApplyVisibility()
         {
-            bool fillOn = _visible && _snapshot.Style.FillEnabled;
-            bool strokeOn = _visible && _snapshot.Style.StrokeEnabled;
-            if (fillRenderer != null) fillRenderer.enabled = fillOn;
-            if (outlineRenderer != null) outlineRenderer.enabled = strokeOn;
+            fillRenderer.enabled = _visible && _snapshot.Style.FillEnabled;
+            outlineRenderer.enabled = _visible && _snapshot.Style.StrokeEnabled;
         }
 
         private void ApplyLayering()
         {
-            if (fillRenderer != null)
-            {
-                fillRenderer.sortingLayerID = _layering.Fill.SortingLayerId;
-                fillRenderer.sortingOrder = _layering.Fill.SortingOrder;
-            }
-            if (outlineRenderer != null)
-            {
-                outlineRenderer.sortingLayerID = _layering.Outline.SortingLayerId;
-                outlineRenderer.sortingOrder = _layering.Outline.SortingOrder + 1; // stroke over fill
-            }
+            fillRenderer.sortingLayerID = _layering.Fill.SortingLayerId;
+            fillRenderer.sortingOrder = _layering.Fill.SortingOrder;
+            outlineRenderer.sortingLayerID = _layering.Outline.SortingLayerId;
+            outlineRenderer.sortingOrder = _layering.Outline.SortingOrder + 1; // stroke over fill
         }
 
         private void ApplyTransform()
@@ -156,51 +112,41 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
             else
             {
                 transform.position = new Vector3(world.center.x, world.center.y, worldX);
-                transform.rotation = cam != null ? Quaternion.LookRotation(cam.transform.forward, cam.transform.up) : Quaternion.identity;
+                transform.rotation = Quaternion.LookRotation(cam.transform.forward, cam.transform.up);
             }
 
-            // flatten to XZ for worldXZ, stay in local XY for screen
-            if (xz) SetSize(sizeX, sizeY);
-            else SetSize(sizeX, sizeY);
+            SetSize(sizeX, sizeY);
         }
 
         private void SetSize(float w, float h)
         {
             var size = new Vector2(w, h);
-            if (fillRenderer != null) fillRenderer.size = size;
-            if (outlineRenderer != null) outlineRenderer.size = size;
+            fillRenderer.size = size;
+            outlineRenderer.size = size;
         }
 
         private void ApplyVisuals()
         {
             var style = _snapshot.Style;
             float opacity = SelectionBoxRenderMath.ResolveOpacity(style);
-            if (fillRenderer != null) fillRenderer.color = SelectionBoxRenderMath.WithOpacity(style.FillColor, opacity);
-            if (outlineRenderer != null) outlineRenderer.color = SelectionBoxRenderMath.WithOpacity(style.StrokeColor, opacity);
+            fillRenderer.color = SelectionBoxRenderMath.WithOpacity(style.FillColor, opacity);
+            outlineRenderer.color = SelectionBoxRenderMath.WithOpacity(style.StrokeColor, opacity);
         }
 
-        private static Sprite MakeWhiteSprite()
-        {
-            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
-            tex.SetPixels(new[] { Color.white, Color.white, Color.white, Color.white });
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 1f, 0, SpriteMeshType.FullRect, new Vector4(1, 1, 1, 1));
-        }
-
-        // transparent center + 1px white border; sliced border keeps stroke inside
-        private Sprite MakeRingSprite()
+        // transparent center + white border; sliced border keeps stroke inside
+        private static Sprite MakeRingSprite()
         {
             const int B = 2;
             int size = B * 2 + 1;
-            _ringTex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                 {
                     bool border = x < B || x >= size - B || y < B || y >= size - B;
-                    _ringTex.SetPixel(x, y, border ? Color.white : Color.clear);
+                    tex.SetPixel(x, y, border ? Color.white : Color.clear);
                 }
-            _ringTex.Apply();
-            return Sprite.Create(_ringTex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(B, B, B, B));
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(B, B, B, B));
         }
     }
 }
