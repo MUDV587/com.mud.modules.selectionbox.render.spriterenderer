@@ -29,13 +29,10 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
         private Texture2D _ringTex;
         private Sprite _nineSliceSprite;
         private Vector4 _nineSliceBorder;
-        private Camera _cachedMainCamera;
 
         public bool IsSupported => fillRenderer != null && outlineRenderer != null;
         public bool IsVisible => _visible;
         public bool Supports(SelectionBoxFeature feature) => (Features & feature) == feature;
-
-        private Camera Cam => targetCamera != null ? targetCamera : (_cachedMainCamera != null ? _cachedMainCamera : (_cachedMainCamera = Camera.main));
 
         private void Awake() { EnsureRenderers(); ApplyVisibility(); }
 
@@ -45,11 +42,11 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
             if (_ringTex != null) Destroy(_ringTex);
         }
 
-        public void ConfigureWorld(Camera worldCamera, float worldY = 0f) { targetCamera = worldCamera; _cachedMainCamera = null; this.worldY = worldY; }
+        public void ConfigureWorld(Camera worldCamera, float worldY = 0f) { targetCamera = worldCamera; this.worldY = worldY; }
         public void ConfigureScreenOverlay(Canvas canvas)
         {
             if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay && canvas.worldCamera != null)
-            { targetCamera = canvas.worldCamera; _cachedMainCamera = null; }
+            { targetCamera = canvas.worldCamera; }
         }
 
         public void SetLayering(SelectionBoxLayering layering) { _layering = layering; ApplyLayering(); }
@@ -131,7 +128,7 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
 
         private void ApplyTransform()
         {
-            var cam = Cam;
+            var cam = targetCamera;
             var rect = _snapshot.Rect.Rect;
             Rect world;
             float worldX = worldY;
@@ -143,8 +140,7 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
             }
             else
             {
-                if (cam == null) return;
-                var bl = cam.ScreenToWorldPoint(new Vector3(rect.xMin, rect.yMin, screenDistance));
+                    var bl = cam.ScreenToWorldPoint(new Vector3(rect.xMin, rect.yMin, screenDistance));
                 var tr = cam.ScreenToWorldPoint(new Vector3(rect.xMax, rect.yMax, screenDistance));
                 world = Rect.MinMaxRect(Mathf.Min(bl.x, tr.x), Mathf.Min(bl.y, tr.y), Mathf.Max(bl.x, tr.x), Mathf.Max(bl.y, tr.y));
             }
@@ -208,4 +204,5 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
         }
     }
 }
+
 
