@@ -16,13 +16,12 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
         [SerializeField] private SpriteRenderer fillRenderer;
         [SerializeField] private SpriteRenderer outlineRenderer;
         [SerializeField] private Sprite defaultSprite;
+        [SerializeField] private Sprite outlineSprite;
 
         private const SelectionBoxFeature Features =
             SelectionBoxFeature.Screen | SelectionBoxFeature.WorldXZ |
             SelectionBoxFeature.Fill | SelectionBoxFeature.Stroke |
             SelectionBoxFeature.Layering | SelectionBoxFeature.NineSlice;
-
-        private static readonly Sprite RingSprite = MakeRingSprite();
 
         private SelectionBoxSnapshot _snapshot;
         private bool _visible;
@@ -47,7 +46,7 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
         {
             _nineSliceSprite = sprite;
             _nineSliceBorder = border;
-            outlineRenderer.sprite = sprite != null ? sprite : RingSprite;
+            outlineRenderer.sprite = sprite != null ? sprite : outlineSprite;
             outlineRenderer.drawMode = SpriteDrawMode.Sliced;
         }
 
@@ -104,16 +103,18 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
             float sizeX = Mathf.Max(SelectionBoxRenderMath.MinSize, world.width);
             float sizeY = Mathf.Max(SelectionBoxRenderMath.MinSize, world.height);
 
+            var t = fillRenderer.transform;
             if (xz)
             {
-                transform.position = new Vector3(world.center.x, worldX + _layering.Outline.ZOffset, world.center.y);
-                transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                t.position = new Vector3(world.center.x, worldX + _layering.Outline.ZOffset, world.center.y);
+                t.rotation = Quaternion.Euler(90f, 0f, 0f);
             }
             else
             {
-                transform.position = new Vector3(world.center.x, world.center.y, worldX);
-                transform.rotation = Quaternion.LookRotation(cam.transform.forward, cam.transform.up);
+                t.position = new Vector3(world.center.x, world.center.y, worldX);
+                t.rotation = Quaternion.LookRotation(cam.transform.forward, cam.transform.up);
             }
+            outlineRenderer.transform.SetPositionAndRotation(t.position, t.rotation);
 
             SetSize(sizeX, sizeY);
         }
@@ -131,22 +132,6 @@ namespace MUD.Modules.SelectionBox.Render.SpriteRendererBackend
             float opacity = SelectionBoxRenderMath.ResolveOpacity(style);
             fillRenderer.color = SelectionBoxRenderMath.WithOpacity(style.FillColor, opacity);
             outlineRenderer.color = SelectionBoxRenderMath.WithOpacity(style.StrokeColor, opacity);
-        }
-
-        // transparent center + white border; sliced border keeps stroke inside
-        private static Sprite MakeRingSprite()
-        {
-            const int B = 2;
-            int size = B * 2 + 1;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    bool border = x < B || x >= size - B || y < B || y >= size - B;
-                    tex.SetPixel(x, y, border ? Color.white : Color.clear);
-                }
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(B, B, B, B));
         }
     }
 }
