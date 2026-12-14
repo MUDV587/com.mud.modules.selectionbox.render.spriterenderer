@@ -1,0 +1,18 @@
+{
+    "name": "MUD.Modules.SelectionBox.Render.SpriteRenderer.Tests",
+    "rootNamespace": "MUD.Modules.SelectionBox.Render.SpriteRendererBackend.Tests",
+    "references": [
+        "MUD.Modules.SelectionBox.Render.SpriteRenderer",
+        "MUD.Modules.SelectionBox.Core",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [ "Editor" ],
+    "excludePlatforms": [],
+    "overrideReferences": true,
+    "precompiledReferences": [ "nunit.framework.dll" ],
+    "autoReferenced": false,
+    "defineConstraints": [ "UNITY_INCLUDE_TESTS" ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
